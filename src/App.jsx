@@ -8,6 +8,7 @@ import GlobeControls from './components/GlobeControls.jsx';
 import PilotHud from './components/PilotHud.jsx';
 import MiniMap from './components/MiniMap.jsx';
 import MaterialPicker from './components/MaterialPicker.jsx';
+import InstallHint from './components/InstallHint.jsx';
 import { isFreeFlight, useStore } from './store.js';
 import { exitGameMode } from './utils/device.js';
 
@@ -51,6 +52,7 @@ export default function App() {
       <BoutiquePanel />
       <MaterialPicker />
       <GlobeControls />
+      <InstallHint />
       <p className="credit">
         Concept · Earth imagery: NASA Visible Earth / Earth Observatory · Boutique data: IWC official store locator
       </p>
