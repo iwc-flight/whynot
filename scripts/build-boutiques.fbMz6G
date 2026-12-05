@@ -1,0 +1,53 @@
+// Turns the rows exported from IWC's official store locator
+// (scripts/raw/iwc-boutiques-rows.json) into src/data/boutiques.json.
+// Nothing here adds facts: every field is either copied from the official
+// record or derived mechanically from it (region, display label, maps link).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rows = JSON.parse(fs.readFileSync(path.join(root, 'scripts/raw/iwc-boutiques-rows.json'), 'utf8'));
+
+const RETRIEVED = '2026-11-19';
+const BASE = 'https://www.iwc.com/us-en/boutiques/';
+
+const REGION = {
+  AMERICAS: ['US', 'CA', 'MX', 'BR', 'PR', 'KY'],
+  EUROPE: ['CH', 'DE', 'FR', 'GB', 'IT', 'ES', 'NL', 'BE', 'DK', 'NO', 'PT', 'GR', 'IE', 'MT', 'PL', 'TR'],
+  'MIDDLE EAST': ['AE', 'SA', 'BH', 'KW', 'QA', 'LB'],
+  'ASIA PACIFIC': ['CN', 'HK', 'MO', 'TW', 'JP', 'KR', 'SG', 'MY', 'TH', 'PH', 'ID', 'VN', 'IN', 'AU'],
+};
+const regionOf = (cc) => Object.keys(REGION).find((r) => REGION[r].includes(cc)) || 'OTHER';
+
+const tidy = (s) => s.replace(/\s+/g, ' ').trim();
+const cap = (s) => s.replace(/(^|[\s-])(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
+
+const out = rows.map(([id, name, address, city, country, countryCode, lat, lng, slug]) => {
+  const clean = tidy(name);
+  const category = /Manufaktur/i.test(clean) ? 'manufacture' : /Flagship/i.test(clean) ? 'flagship-boutique' : 'boutique';
+  const sep = clean.search(/\s[-–]\s?|\s?[-–]\s/);
+  const label = sep >= 0 ? clean.slice(sep).replace(/^\s*[-–]\s*/, '') : clean;
+  return {
+    id: String(id),
+    name: clean,
+    label,
+    category,
+    city: tidy(city),
+    cityDisplay: cap(tidy(city).replace(/\s*\([A-Z]{2}\)$/, '')),
+    country,
+    countryCode,
+    region: regionOf(countryCode),
+    address: tidy(address),
+    lat,
+    lng,
+    url: BASE + slug,
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+    imageUrl: null,
+    source: { kind: 'iwc-store-locator', storeType: 'boutique', retrieved: RETRIEVED },
+  };
+});
+
+fs.writeFileSync(path.join(root, 'src/data/boutiques.json'), JSON.stringify(out, null, 2) + '\n');
+const byRegion = out.reduce((a, b) => ((a[b.region] = (a[b.region] || 0) + 1), a), {});
+console.log(`wrote ${out.length} boutiques`, byRegion);

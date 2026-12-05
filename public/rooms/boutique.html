@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IWC Boutiques</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<style>
+/* Helvetica Neue LT Light: every piece of text on screen and on the paper */
+@font-face {
+  font-family: "Helvetica Neue LT";
+  src: local("HelveticaNeueLTStd-Lt"), local("Helvetica Neue LT Std 45 Light");
+  font-weight: 300;
+  font-display: block;
+}
+:root {
+  --room: #dfe2e4;
+  --paper: #f8f6f1;
+  --graphite: #2a2e33;
+  --pencil: #6c737a;
+  --rule: rgba(42,46,51,.14);
+  --glass: rgba(248,246,241,.78);
+  --font-ui: "Helvetica Neue LT", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--room);
+  color: var(--graphite);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+main { position: fixed; inset: 0; }
+main canvas { display: block; touch-action: none; }
+
+/* Title + counter */
+.masthead {
+  position: fixed; top: 20px; left: 20px; right: 20px;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  pointer-events: none;
+}
+.masthead h1 { margin: 0; font-weight: 300; font-size: 15px; }
+.masthead p { margin: 4px 0 0; font-size: 13px; color: var(--pencil); }
+.counter {
+  font-family: var(--font-ui); font-size: 12px; color: var(--pencil);
+  text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.counter strong { display: block; font-weight: 300; font-size: 22px; color: var(--graphite); line-height: 1.1; }
+
+/* Message box */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding: 0 16px 22px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  pointer-events: none;
+}
+form.slip {
+  pointer-events: auto;
+  width: min(520px, 100%);
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 6px 6px 18px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px -18px rgba(42,46,51,.45);
+}
+form.slip input {
+  flex: 1; min-width: 0;
+  border: 0; background: transparent; outline: none;
+  font: 300 16px/1.4 var(--font-ui); color: var(--graphite);
+  padding: 13px 0 7px;                /* Helvetica Neue LT sits high: 3px down centres the capitals */
+}
+form.slip input::placeholder { color: var(--pencil); }
+form.slip button {
+  border: 0; border-radius: 999px;
+  background: var(--graphite); color: var(--paper);
+  font: 300 14px var(--font-ui);
+  padding: 13px 20px 9px; cursor: pointer;   /* 2px down, as above */
+  transition: transform .15s ease, opacity .15s ease;
+}
+form.slip button:hover { transform: translateY(-1px); }
+form.slip button:disabled { opacity: .4; transform: none; cursor: default; }
+.hint { font-size: 12px; color: var(--pencil); margin: 0; }
+
+/* Message drifting up when sent */
+.echo {
+  position: fixed; left: 50%; bottom: 96px;
+  transform: translateX(-50%);
+  font-family: var(--font-ui); font-weight: 300; font-size: 24px; color: var(--graphite);
+  white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;
+  animation: rise 1.6s cubic-bezier(.2,.7,.2,1) forwards;
+}
+@keyframes rise {
+  0% { opacity: 0; transform: translate(-50%, 8px); }
+  20% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -90px) scale(.7); }
+}
+
+/* Paper note that opens above a clicked plane */
+.note {
+  position: fixed; left: 0; top: 0;
+  max-width: min(340px, 86vw);
+  padding: 16px 16px 10px;            /* text centred on the bubble (font sits high) */
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: 0 14px 30px -14px rgba(42,46,51,.45);
+  pointer-events: none;
+  animation: unfold .35s cubic-bezier(.2,.8,.2,1);
+  will-change: transform;
+}
+.note[hidden] { display: none; }
+.note::after {
+  content: ""; position: absolute; left: 50%; bottom: -7px;
+  width: 12px; height: 12px; margin-left: -6px;
+  background: var(--paper);
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  transform: rotate(45deg);
+}
+.note-text {
+  margin: 0;
+  font-family: var(--font-ui); font-weight: 300; font-size: 20px; line-height: 1.25;
+  color: #141414; overflow-wrap: anywhere;
+}
+.note-meta {
+  margin: 8px 0 0;
+  font-family: var(--font-ui); font-weight: 300; font-size: 13px; line-height: 1.3;
+  color: rgba(20,20,20,0.6);              /* same grey as the place and caption on the sheets */
+}
+.note-meta:empty { display: none; }
+@keyframes unfold {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to   { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@media (max-width: 480px) {
+  .masthead p, .hint { display: none; }
+}
+
+/* =====================================================
+   IWC photo as the room: a 3D depth background behind the planes
+   ===================================================== */
+.iwc-depth { position: fixed; inset: 0; z-index: 0; background: #000; }
+.iwc-depth__stage { position: absolute; inset: 0; overflow: hidden; }
+.iwc-depth__poster,
+.iwc-depth__canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+.iwc-depth__poster { object-fit: cover; object-position: var(--focus-x, 50%) var(--focus-y, 50%); transform: scale(1.04); /* matches ZOOM in the script */ }
+.iwc-depth__canvas { opacity: 0; transition: opacity 1.2s cubic-bezier(.2,.7,.2,1); }
+.iwc-depth.is-ready .iwc-depth__canvas { opacity: 1; }
+/* Boutique ceilings and floors are often bright: a soft shade keeps the type legible */
+.iwc-depth::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(0,0,0,.6) 0, rgba(0,0,0,.45) 150px, rgba(0,0,0,0) 280px),
+    linear-gradient(to top, rgba(0,0,0,.35) 0, rgba(0,0,0,0) 140px);
+}
+main { z-index: 1; }
+
+/* Text sits on a dark photo now */
+.masthead h1, .counter strong { color: var(--paper); }
+.masthead p, .counter, .hint { color: rgba(248,246,241,.7); }
+.masthead, .hint { text-shadow: 0 1px 12px rgba(0,0,0,.45); }
+.echo { color: var(--paper); text-shadow: 0 2px 16px rgba(0,0,0,.5); }
+.masthead, .dock, .note, .echo { z-index: 2; }
+
+/* =====================================================
+   The boutique this room belongs to, and the way back home
+   ===================================================== */
+.room-label {
+  position: fixed; z-index: 2;
+  top: 84px; left: 20px; right: 20px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(248,246,241,.35);
+  display: flex; align-items: baseline; gap: 20px;
+  color: var(--paper);
+  text-shadow: 0 1px 12px rgba(0,0,0,.45);
+}
+.room-label a {
+  color: var(--paper); text-decoration: none;
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  opacity: .7; transition: opacity .25s ease; white-space: nowrap;
+}
+.room-label a:hover, .room-label a:focus-visible { opacity: 1; }
+.room-label span { display: block; font-weight: 300; }
+.room-num { font-size: 11px; letter-spacing: .08em; color: rgba(248,246,241,.7); }
+.room-city { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.room-address { font-size: 11px; color: rgba(248,246,241,.7); }
+@media (max-width: 480px) {
+  .room-label { top: 62px; gap: 14px; }
+  .room-address { display: none; }
+}
+@view-transition { navigation: auto; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<section class="iwc-depth"
+         data-image="assets/boutiques/zurich.jpg"
+         data-depth="assets/boutiques/zurich-depth.png"
+         data-focus-x="0.5"
+         data-focus-y="0.5"
+         style="--focus-x: 50%; --focus-y: 50%"
+         aria-label="IWC Schaffhausen boutique, Zurich">
+  <div class="iwc-depth__stage">
+    <img class="iwc-depth__poster" src="assets/boutiques/zurich.jpg" alt="IWC Schaffhausen boutique interior, Zurich">
+  </div>
+</section>
+<script src="boutiques.js"></script>
+<script>
+// Which boutique this room is: ?store=<id>, Zurich if missing. Only the
+// photograph, its depth map and the labels change between boutiques.
+const BOUTIQUE = (() => {
+  const id = new URLSearchParams(location.search).get('store');
+  const b = BOUTIQUES.find(x => x.id === id) || BOUTIQUES[0];
+  const hero = document.querySelector('.iwc-depth');
+  const place = `${b.city}, ${b.country}`;
+  Object.assign(hero.dataset, { image: b.image, depth: b.depth, focusX: b.focusX, focusY: b.focusY });
+  hero.style.setProperty('--focus-x', b.focusX * 100 + '%');
+  hero.style.setProperty('--focus-y', b.focusY * 100 + '%');
+  hero.setAttribute('aria-label', 'IWC Schaffhausen boutique, ' + place);
+  const poster = hero.querySelector('.iwc-depth__poster');
+  poster.src = b.image;
+  poster.alt = 'IWC Schaffhausen boutique interior, ' + place;
+  document.title = `${b.city} · IWC Boutiques`;
+  return b;
+})();
+</script>
+<script type="module" src="iwc-depth-hero.js"></script>
+
+<main id="stage"></main>
+
+<header class="masthead">
+  <div>
+    <p>Each message is folded into a plane and let go in the room.</p>
+  </div>
+  <div class="counter"><strong id="count">326</strong>messages sent</div>
+</header>
+
+<!-- The boutique this room belongs to; the six are chosen on the home page -->
+<nav class="room-label" aria-label="Boutique">
+  <a href="../">← Back to the globe</a>
+  <span class="room-num" id="roomNum">01</span>
+  <span class="room-city" id="roomCity">Zurich, Switzerland</span>
+  <span class="room-address" id="roomAddress">Bahnhofstrasse 61, 8001 Zurich</span>
+</nav>
+<script>
+document.getElementById('roomNum').textContent = BOUTIQUE.num;
+document.getElementById('roomCity').textContent = `${BOUTIQUE.city}, ${BOUTIQUE.country}`;
+document.getElementById('roomAddress').textContent = BOUTIQUE.address;
+document.getElementById('count').textContent = boutiqueSent.get(BOUTIQUE);
+</script>
+
+<div class="dock">
+  <form class="slip" id="slip" autocomplete="off">
+    <input id="msg" type="text" maxlength="120" placeholder="Write a thought…" aria-label="Message">
+    <button id="send" type="submit" disabled>Send</button>
+  </form>
+  <p class="hint">Move to look around · Click a plane to unfold it</p>
+</div>
+
+<div id="note" class="note" hidden>
+  <p class="note-text" id="noteText"></p>
+  <p class="note-meta" id="noteMeta"></p>
+</div>
+
+<script>
+// =====================================================
+//  Flying Messages — p5.js WEBGL
+//  Type a message → it becomes a paper airplane.
+//  Click a plane: it glides in, stops and unfolds into a sheet that
+//  holds one photograph from the archive of human flight.
+//  The planes fly in front of the IWC photo, whose camera moves with
+//  the pointer (iwc-depth-hero.js).
+// =====================================================
+
+// ---------- Flight space (world units, p5 y points down) ----------
+const W = 1800, H = 1000, D = 1800;
+const FLOOR = H / 2, CEIL = -H / 2;
+const PLANE_SCALE = 74;
+const BOUNDS = {
+  x: W / 2 - 140,
+  yTop: CEIL + 150, yBot: FLOOR - 150,
+  zBack: -D / 2 + 140, zFront: D / 2 - 170,
+};
+
+// ---------- State ----------
+const planes = [];
+let selected = null;               // plane whose note is open
+
+const cam = { yaw: 0, pitch: 0.12, tYaw: 0, tPitch: 0.12, R: 1150, fovy: 0.9, center: null, eye: null };
+
+// =====================================================
+//  Archive of flight
+//  Every unfolded plane shows one photograph, in turn. Captions say what the
+//  photograph itself shows: it is not always the record moment.
+//  Credits and licences: assets/flight/CREDITS.md
+// =====================================================
+const ARCHIVE = [
+  { name: 'Wright Brothers', when: '1903 — Kitty Hawk, North Carolina', figure: '12 sec',
+    feat: 'First powered, controlled airplane flight', photo: 'wright.jpg', focusX: 0.8,
+    caption: 'Photo: the first flight, 17 December 1903, Orville at the controls · John T. Daniels / Library of Congress · Public domain' },
+  { name: 'Patricia McCormick', when: '1952 – 1956 — Helsinki / Melbourne', figure: '4 × gold',
+    feat: 'Olympic springboard and platform diving', photo: 'mccormick.jpg',
+    caption: 'Photo: on the diving ladder, 1950s · Wes Hammond · Public domain' },
+  { name: 'Joseph Kittinger', when: '1960 — Above New Mexico', figure: '102,800 ft',
+    feat: 'High-altitude parachute jump, Excelsior III', photo: 'kittinger.jpg',
+    caption: 'Photo: stepping from the Excelsior III gondola, 16 August 1960 · U.S. Air Force / Volkmar Wentzel · Public domain' },
+  { name: 'Bob Beamon', when: '1968 — Mexico City', figure: '8.90 m',
+    feat: 'Long jump world record', photo: 'beamon.jpg',
+    caption: 'Photo: 1968 Olympic Games, Mexico City · Nationaal Archief / ANEFO · CC0' },
+  { name: 'Dick Fosbury', when: '1968 — Mexico City', figure: '2.24 m',
+    feat: 'Olympic gold — the flop that changed the high jump', photo: 'fosbury.jpg',
+    caption: 'Photo: 1968 U.S. Olympic Trials, Los Angeles · Los Angeles Times / UCLA Library · CC BY 4.0' },
+  { name: 'Yelena Isinbayeva', when: '2005 — London', figure: '5.00 m',
+    feat: 'First woman to clear five metres in the pole vault', photo: 'isinbayeva.jpg',
+    caption: 'Photo: clearing 4.80 m, 2007 World Championships, Osaka · Eckhard Pecher · CC BY 2.5' },
+  { name: 'Eileen Gu', when: '2022 — Beijing', figure: 'Gold',
+    feat: 'Olympic freeski big air', photo: 'gu.jpg',
+    caption: 'Photo: at the top of the ramp, big air qualification, Beijing 2022 · N509FZ · CC BY-SA 4.0' },
+  { name: 'Simone Biles', when: '2023 — Antwerp', figure: 'Biles II',
+    feat: 'Yurchenko double pike, the vault named after her', photo: 'biles.jpg',
+    caption: 'Photo: 2024 U.S. Championships · Ocoudis · CC BY-SA 4.0' },
+  { name: 'Ryōyū Kobayashi', when: '2024 — Akureyri, Iceland', figure: '291 m',
+    feat: 'Longest ski jump ever flown, unofficial', photo: 'kobayashi.jpg',
+    caption: 'Photo: 2016 · Krzysztof Sachmata · CC BY-SA 3.0' },
+  { name: 'Yaroslava Mahuchikh', when: '2024 — Paris', figure: '2.10 m',
+    feat: 'High jump world record', photo: 'mahuchikh.jpg',
+    caption: 'Photo: Olympic final, Paris 2024 · Ministry of Youth and Sports of Ukraine · CC BY 4.0' },
+  { name: 'Armand Duplantis', when: '2024 — Paris', figure: '6.25 m',
+    feat: 'Olympic pole vault record', photo: 'duplantis.jpg',
+    caption: 'Photo: clearing 5.75 m in qualification, Paris 2024 · Aeltegop · CC BY 4.0' },
+];
+let archiveNext = Math.floor(Math.random() * ARCHIVE.length);
+
+const FONT_SHEET = '"Helvetica Neue LT", "Helvetica Neue", Helvetica, Arial, sans-serif';   // all type on the paper
+
+// Start loading every photograph straight away; a sheet redraws when its photo arrives
+function preloadArchive() {
+  ARCHIVE.forEach((rec, i) => {
+    rec.index = i;
+    rec.img = new Image();
+    rec.img.onload = () => { rec.tex = null; };
+    rec.img.onerror = () => { rec.failed = true; rec.tex = null; };
+    rec.img.src = 'assets/flight/' + rec.photo;
+  });
+}
+
+const SENT_FROM = 'Pasadena, CA, USA';    // where messages typed on this page are sent from
+
+// Messages already flying when the page opens (bubble only, like any sent message)
+const ROOM_MESSAGES = [
+  { msg: "Just because it hasn't been done doesn't mean it can't be.", meta: 'Los Angeles, CA, USA — October 12, 2026' },
+  { msg: 'What if the only thing stopping us is the belief that we can\'t?', meta: 'New York, NY, USA — October 18, 2026' },
+  { msg: "Every impossible achievement was once someone's crazy idea.", meta: 'London, UK — October 21, 2026' },
+  { msg: "I haven't done it yet. That's not the same as I can't.", meta: 'Copenhagen, Denmark — October 29, 2026' },
+  { msg: 'A single centimeter can be the distance between yesterday and history.', meta: 'Paris, France — October 26, 2026' },
+];
+
+// =====================================================
+//  Paper sheet and its folds
+//  The plane is folded from one A-series sheet, nose at the top edge:
+//  1. top corners to the centre line   2. new edges to the centre again
+//  3. wings turned back out            4. folded in half along the centre
+//  Every fold is a hinge, so the sheet opens again crease by crease and
+//  anything printed on it follows the paper exactly.
+//  Sheet units: width 1 (u = -0.5…0.5), length SHEET_L (v = 0 tail … nose).
+// =====================================================
+const SHEET_L = Math.SQRT2;
+const THICK = 0.003;                     // paper thickness
+const KEEL = 0.15;                       // keel depth at the tail
+const HALF_UP = 1.46;                    // each half raised from flat (rad)
+const WING_OUT = 1.34;                   // wings turned back out (rad): slight dihedral
+const S22 = Math.sin(Math.PI / 8), C22 = Math.cos(Math.PI / 8);
+const WING_H = Math.hypot(KEEL, SHEET_L);
+
+// n·x > c is the side that moves. group: 0 corners, 1 edges, 2 wings, 3 centre.
+// Lines live in the flat frame left by the folds before them.
+const FOLDS = [
+  { group: 0, flat: true, n: [-Math.SQRT1_2, Math.SQRT1_2], c: SHEET_L * Math.SQRT1_2, z: THICK * 0.5 },
+  { group: 0, flat: true, n: [ Math.SQRT1_2, Math.SQRT1_2], c: SHEET_L * Math.SQRT1_2, z: THICK * 0.5 },
+  { group: 1, flat: true, n: [-C22, S22], c: SHEET_L * S22, z: THICK * 1.5 },
+  { group: 1, flat: true, n: [ C22, S22], c: SHEET_L * S22, z: THICK * 1.5 },
+  { group: 2, n: [-SHEET_L / WING_H, KEEL / WING_H], c: KEEL * SHEET_L / WING_H, z: THICK * 3.5, angle: -WING_OUT },
+  { group: 2, n: [ SHEET_L / WING_H, KEEL / WING_H], c: KEEL * SHEET_L / WING_H, z: THICK * 3.5, angle: -WING_OUT },
+  { group: 3, n: [-1, 0], c: 0, z: THICK * 3.5, angle: HALF_UP },
+  { group: 3, n: [ 1, 0], c: 0, z: THICK * 3.5, angle: HALF_UP },
+];
+let SHEET = null;                        // { facets, creases, plainTex }
+
+// 2D affine maps [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f
+const aff = (M, p) => [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
+function affMul(A, B) {
+  return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1],
+          A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3],
+          A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+}
+function affInv(M) {
+  const det = M[0] * M[3] - M[1] * M[2];
+  const a = M[3] / det, b = -M[1] / det, c = -M[2] / det, d = M[0] / det;
+  return [a, b, c, d, -(a * M[4] + c * M[5]), -(b * M[4] + d * M[5])];
+}
+function reflection(n, c) {
+  const [x, y] = n;
+  return [1 - 2 * x * x, -2 * x * y, -2 * x * y, 1 - 2 * y * y, 2 * c * x, 2 * c * y];
+}
+function splitPoly(poly, n, c) {
+  const a = [], b = [];
+  const side = p => { const d = n[0] * p[0] + n[1] * p[1] - c; return Math.abs(d) < 1e-9 ? 0 : d; };
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    const dp = side(p), dq = side(q);
+    if (dp >= 0) a.push(p);
+    if (dp <= 0) b.push(p);
+    if (dp * dq < 0) {
+      const t = dp / (dp - dq), x = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      a.push(x); b.push(x);
+    }
+  }
+  return [a, b];
+}
+const polyArea = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+
+// Cut the flat sheet along every crease; each facet remembers the folds that move it
+function foldSheet() {
+  let facets = [{ poly: [[-0.5, 0], [0.5, 0], [0.5, SHEET_L], [-0.5, SHEET_L]], M: [1, 0, 0, 1, 0, 0], z: 0, steps: [] }];
+  FOLDS.forEach((f, i) => {
+    const next = [];
+    for (const fc of facets) {
+      const inv = affInv(fc.M);
+      const [mov, stay] = splitPoly(fc.poly.map(p => aff(fc.M, p)), f.n, f.c);
+      for (const [part, moving] of [[mov, true], [stay, false]]) {
+        if (part.length < 3 || Math.abs(polyArea(part)) < 1e-7) continue;
+        const g = { poly: part.map(p => aff(inv, p)), M: fc.M, z: fc.z, steps: fc.steps, lift: fc.lift || {} };
+        if (moving) {
+          g.steps = fc.steps.concat(i);
+          if (f.flat) {
+            g.M = affMul(reflection(f.n, f.c), fc.M); g.z = 2 * f.z - fc.z;
+            g.lift = { ...g.lift, [i]: [fc.z, g.z] };   // layer height before → after this fold
+          }
+        }
+        next.push(g);
+      }
+    }
+    facets = next;
+  });
+
+  // Inner facet edges are the creases (drawn on the paper itself)
+  const L = SHEET_L, seen = new Set(), creases = [];
+  const border = (p, q) =>
+    (Math.abs(p[0]) > 0.4999 && Math.abs(q[0]) > 0.4999 && p[0] * q[0] > 0) ||
+    (p[1] < 1e-6 && q[1] < 1e-6) || (p[1] > L - 1e-6 && q[1] > L - 1e-6);
+  for (const fc of facets) fc.poly.forEach((p, i) => {
+    const q = fc.poly[(i + 1) % fc.poly.length];
+    if (border(p, q) || Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-4) return;
+    const key = [p, q].map(v => v.map(x => x.toFixed(4)).join()).sort().join('|');
+    if (seen.has(key)) return;
+    seen.add(key);
+    creases.push([p, q]);
+  });
+  return { facets, creases };
+}
+
+// Hinge rotation about a fold line at height h: X' = R X + t
+function hinge(f, ang, h) {
+  const [x, y, z] = [f.n[1], -f.n[0], 0];
+  const c = Math.cos(ang), s = Math.sin(ang), C = 1 - c;
+  const R = [c + x * x * C, x * y * C - z * s, x * z * C + y * s,
+             y * x * C + z * s, c + y * y * C, y * z * C - x * s,
+             z * x * C - y * s, z * y * C + x * s, c + z * z * C];
+  const P = [f.n[0] * f.c, f.n[1] * f.c, h];
+  return [R, [P[0] - (R[0] * P[0] + R[1] * P[1] + R[2] * P[2]),
+              P[1] - (R[3] * P[0] + R[4] * P[1] + R[5] * P[2]),
+              P[2] - (R[6] * P[0] + R[7] * P[1] + R[8] * P[2])]];
+}
+
+// prog[group]: 1 = folded, 0 = open. Only one group moves at a time (see foldProgress)
+function facetTransforms(prog) {
+  return SHEET.facets.map(fc => {
+    let R = [1, 0, 0, 0, 1, 0, 0, 0, 1], t = [0, 0, 0];
+    for (const i of fc.steps) {
+      const f = FOLDS[i];
+      const ang = (f.flat ? Math.PI : f.angle) * prog[f.group];
+      if (!ang) continue;
+      // Each layer hinges on its own crease, so joined paper never splits apart;
+      // a flat fold then lifts its flap onto the stack straight off the sheet
+      const h = f.flat ? fc.lift[i][0] : fc.z;
+      const [Ri, ti] = hinge(f, ang, h);
+      if (f.flat) ti[2] += (fc.lift[i][1] - h) * (1 - Math.cos(ang)) / 2;
+      const Rn = new Array(9);
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++)
+        Rn[r * 3 + k] = Ri[r * 3] * R[k] + Ri[r * 3 + 1] * R[3 + k] + Ri[r * 3 + 2] * R[6 + k];
+      t = [Ri[0] * t[0] + Ri[1] * t[1] + Ri[2] * t[2] + ti[0],
+           Ri[3] * t[0] + Ri[4] * t[1] + Ri[5] * t[2] + ti[1],
+           Ri[6] * t[0] + Ri[7] * t[1] + Ri[8] * t[2] + ti[2]];
+      R = Rn;
+    }
+    return { R, t };
+  });
+}
+
+// Sheet → plane frame: x across, y up (paper normal), z toward the nose; length 1.
+// (The u/v swap mirrors on purpose: it cancels p5's flipped y, so print reads correctly.)
+function drawSheet(prog, front, back, edges) {
+  const xf = facetTransforms(prog);
+  const L = SHEET_L, zc = 0.097 * prog[3], e = THICK * 0.3;
+  const local = (X, Y, Z) => [X / L, (Z - zc) / L, (Y - L / 2) / L];
+
+  noStroke();
+  for (const side of [1, -1]) {
+    texture(side > 0 ? front : back);
+    beginShape(TRIANGLES);
+    SHEET.facets.forEach((fc, k) => {
+      const { R, t } = xf[k];
+      const n = [R[2] * side, R[5] * side, R[8] * side];
+      normal(n[0], n[2], n[1]);
+      const P = fc.poly.map(([u, v]) => local(
+        R[0] * u + R[1] * v + t[0] + n[0] * e,
+        R[3] * u + R[4] * v + t[1] + n[1] * e,
+        R[6] * u + R[7] * v + t[2] + n[2] * e));
+      for (let i = 1; i < P.length - 1; i++) for (const j of [0, i, i + 1]) {
+        const [u, v] = fc.poly[j];
+        vertex(P[j][0], P[j][1], P[j][2], side > 0 ? u + 0.5 : 0.5 - u, (L - v) / L);
+      }
+    });
+    endShape();
+  }
+
+  if (!edges) return;
+  stroke(edges.r, edges.g, edges.b, edges.a); strokeWeight(edges.w);
+  SHEET.facets.forEach((fc, k) => {
+    const { R, t } = xf[k];
+    const P = fc.poly.map(([u, v]) => local(R[0] * u + R[1] * v + t[0], R[3] * u + R[4] * v + t[1], R[6] * u + R[7] * v + t[2]));
+    P.forEach((a, i) => { const b = P[(i + 1) % P.length]; line(a[0], a[1], a[2], b[0], b[1], b[2]); });
+  });
+}
+
+// =====================================================
+//  Textures
+// =====================================================
+let paperTile = null;
+
+// Off-white paper with fibres, as a repeating tile
+function paperFill(ctx, w, h) {
+  if (!paperTile) {
+    paperTile = document.createElement('canvas');
+    paperTile.width = paperTile.height = 256;
+    const t = paperTile.getContext('2d');
+    t.fillStyle = 'rgb(248,246,240)'; t.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      t.fillStyle = Math.random() < .55 ? `rgba(255,255,255,${(5 + Math.random() * 9) / 255})` : `rgba(150,150,150,${(5 + Math.random() * 9) / 255})`;
+      t.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random(), 1);
+    }
+    t.strokeStyle = 'rgba(180,176,166,0.09)'; t.lineWidth = 1;
+    for (let i = 0; i < 46; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256, a = Math.random() * Math.PI * 2, l = 4 + Math.random() * 10;
+      t.beginPath(); t.moveTo(x, y); t.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); t.stroke();
+    }
+  }
+  ctx.fillStyle = ctx.createPattern(paperTile, 'repeat');
+  ctx.fillRect(0, 0, w, h);
+}
+
+// Thin crease lines with a soft shadow and a lit edge, on either face of the sheet
+function drawCreases(ctx, S, front) {
+  const k = S / 1024;
+  const P = ([u, v]) => [(front ? u + 0.5 : 0.5 - u) * S, (SHEET_L - v) * S];
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const [a, b] of SHEET.creases) {
+    const [x0, y0] = P(a), [x1, y1] = P(b);
+    const l = Math.hypot(x1 - x0, y1 - y0), ox = -(y1 - y0) / l * 1.3 * k, oy = (x1 - x0) / l * 1.3 * k;
+    ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 7 * k;
+    ctx.strokeStyle = 'rgba(40,38,34,0.17)'; ctx.lineWidth = 1.2 * k;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 1 * k;
+    ctx.beginPath(); ctx.moveTo(x0 + ox, y0 + oy); ctx.lineTo(x1 + ox, y1 + oy); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Blank inside of the sheet, shown until a plane is first opened
+function makePlainTex() {
+  const S = 512, H = Math.round(S * SHEET_L);
+  const g = createGraphics(S, H); g.pixelDensity(1);
+  paperFill(g.drawingContext, S, H);
+  drawCreases(g.drawingContext, S, true);
+  const img = g.get(); g.remove();
+  return img;
+}
+
+// Outside of the sheet; the message is written in pencil on the left wing
+function makePaperTex(msg, g) {
+  const S = 512, H = Math.round(S * SHEET_L);
+  if (!g) { g = createGraphics(S, H); g.pixelDensity(1); }
+  const ctx = g.drawingContext;
+  g.clear();
+  paperFill(ctx, S, H);
+  drawCreases(ctx, S, false);
+  if (msg) {
+    ctx.save();
+    // Same typeface and text size as the sheet inside (the wing canvas is scaled differently)
+    const size = TYPE_BODY / 1024 / WING_TEXT_K;
+    ctx.font = `300 ${size}px ${FONT_SHEET}`;
+    const words = msg.split(/\s+/), lines = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > 230 && line) { lines.push(line); line = w; }
+      else line = t;
+    }
+    if (line) lines.push(line);
+    ctx.setTransform(...wingTextTransform(S));
+    ctx.fillStyle = 'rgba(20,20,20,0.78)';
+    ctx.textBaseline = 'top';
+    lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, 0, i * size * 1.3));
+    ctx.restore();
+  }
+  return g;
+}
+
+const WING_TEXT_K = 0.05 / 30;            // sheet units per wing-text pixel
+
+// Canvas transform that writes along the left wing's leading edge, as seen on the folded plane.
+// That part of the wing is the sheet's outside, folded over once by the second corner fold.
+function wingTextTransform(S) {
+  const dir = [S22, C22], down = [C22, -S22], k = WING_TEXT_K;
+  const Q = [-0.301, 0.609];                     // two 230px lines stay inside that flap
+  const R2 = reflection(FOLDS[2].n, FOLDS[2].c);
+  const map = (tx, ty) => {
+    const s = aff(R2, [Q[0] + (dir[0] * tx + down[0] * ty) * k, Q[1] + (dir[1] * tx + down[1] * ty) * k]);
+    return [(0.5 - s[0]) * S, (SHEET_L - s[1]) * S];
+  };
+  const o = map(0, 0), x = map(1, 0), y = map(0, 1);
+  return [x[0] - o[0], x[1] - o[1], y[0] - o[0], y[1] - o[1], o[0], o[1]];
+}
+
+// Letter-spaced line of type; shrinks to fit maxW. Returns its width.
+function tracked(ctx, text, x, y, size, weight, family, track, align, maxW = Infinity) {
+  const chars = Array.from(text);
+  let s = size, w;
+  const measure = () => {
+    ctx.font = `${weight} ${s}px ${family}`;
+    return chars.reduce((a, ch) => a + ctx.measureText(ch).width, 0) + track * s * (chars.length - 1);
+  };
+  w = measure();
+  while (w > maxW && s > 10) { s -= 1; w = measure(); }
+  if (y == null) return w;
+  let cx = align === 'right' ? x - w : x;
+  for (const ch of chars) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + track * s; }
+  return w;
+}
+
+// The inside of the sheet: an archival print of one achievement.
+// One typeface, two sizes; both stay legible at the sheet's size on screen (~30% scale).
+const TYPE_HEAD = 56, TYPE_BODY = 38;
+
+function wrapType(ctx, text, size, track, maxW) {
+  const lines = [];
+  let line = '';
+  for (const w of text.split(' ')) {
+    const t = line ? line + ' ' + w : w;
+    if (tracked(ctx, t, 0, null, size, 300, FONT_SHEET, track) > maxW && line) { lines.push(line); line = w; }
+    else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function makeArchiveTex(rec) {
+  const S = 1024, H = Math.round(S * SHEET_L), M = 72;
+  const g = createGraphics(S, H); g.pixelDensity(1);
+  const ctx = g.drawingContext;
+  paperFill(ctx, S, H);
+
+  const ink = '#141414', soft = 'rgba(20,20,20,0.6)';
+  const boxW = S - 2 * M, HT = 0.04, BT = 0.01;           // tracking: headers / text
+  const headLH = TYPE_HEAD * 1.15, bodyLH = TYPE_BODY * 1.3;
+
+  // Type block, set from the foot up: header (name, figure), place, feat, photo caption
+  const name = rec.name.toUpperCase(), figure = rec.figure.toUpperCase();
+  const nameW = tracked(ctx, name, 0, null, TYPE_HEAD, 300, FONT_SHEET, HT);
+  const figW = tracked(ctx, figure, 0, null, TYPE_HEAD, 300, FONT_SHEET, HT);
+  const headRows = nameW + 48 + figW <= boxW ? 1 : 2;     // figure drops a line if they don't fit
+  const feat = wrapType(ctx, rec.feat, TYPE_BODY, BT, boxW);
+  const cap = wrapType(ctx, rec.caption, TYPE_BODY, BT, boxW);
+  const blockH = headRows * headLH + 14 + bodyLH * (1 + feat.length) + 26 + bodyLH * cap.length;
+  const blockTop = H - M - blockH;
+
+  const top = M, maxH = blockTop - 48 - top, minH = Math.min(780, maxH);
+  const img = rec.img, ok = img && img.complete && img.naturalWidth > 0;
+  let fx = M, fw = boxW, fh = maxH;
+
+  if (ok) {
+    // Fit the frame to the photograph: tall ones are shown whole, wide ones crop slightly
+    const ar = img.naturalWidth / img.naturalHeight;
+    fh = Math.min(maxH, Math.max(minH, boxW / ar));
+    if (boxW / ar > maxH) { fw = fh * ar; fx = (S - fw) / 2; }
+    let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+    if (sw / sh > fw / fh) { sw = sh * fw / fh; sx = (img.naturalWidth - sw) * (rec.focusX ?? 0.5); }
+    else { sh = sw * fh / fw; sy = (img.naturalHeight - sh) * 0.35; }
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';       // printed: the paper tone stays in the highlights
+    ctx.drawImage(img, sx, sy, sw, sh, fx, top, fw, fh);
+    ctx.restore();
+  } else {
+    // Subtle placeholder instead of a broken image
+    ctx.fillStyle = 'rgba(42,46,51,0.05)';
+    ctx.fillRect(fx, top, fw, fh);
+    ctx.fillStyle = 'rgba(42,46,51,0.4)';
+    const label = rec.failed ? 'Photograph unavailable' : 'Photograph loading';
+    const lw = tracked(ctx, label, 0, null, TYPE_BODY, 300, FONT_SHEET, BT);
+    tracked(ctx, label, (S - lw) / 2, top + fh / 2, TYPE_BODY, 300, FONT_SHEET, BT);
+  }
+  ctx.strokeStyle = 'rgba(20,20,20,0.16)'; ctx.lineWidth = 1;
+  ctx.strokeRect(fx + 0.5, top + 0.5, fw - 1, fh - 1);
+
+  ctx.textBaseline = 'alphabetic';
+  let y = blockTop + TYPE_HEAD;
+  ctx.fillStyle = ink;
+  tracked(ctx, name, M, y, TYPE_HEAD, 300, FONT_SHEET, HT);
+  if (headRows === 2) y += headLH;
+  tracked(ctx, figure, S - M, y, TYPE_HEAD, 300, FONT_SHEET, HT, 'right');
+  y += 14 + bodyLH;
+  ctx.fillStyle = soft;
+  tracked(ctx, rec.when, M, y, TYPE_BODY, 300, FONT_SHEET, BT);
+  ctx.fillStyle = ink;
+  for (const l of feat) { y += bodyLH; tracked(ctx, l, M, y, TYPE_BODY, 300, FONT_SHEET, BT); }
+  y += 26;
+  ctx.fillStyle = soft;
+  for (const l of cap) { y += bodyLH; tracked(ctx, l, M, y, TYPE_BODY, 300, FONT_SHEET, BT); }
+
+  drawCreases(ctx, S, true);
+  const tex = g.get(); g.remove();
+  return tex;
+}
+
+function archiveTex(rec) {
+  if (!rec.tex) rec.tex = makeArchiveTex(rec);
+  return rec.tex;
+}
+
+// =====================================================
+//  Orientation helpers (unit quaternions [w, x, y, z])
+// =====================================================
+function quatFromBasis(r, u, f) {
+  const m00 = r.x, m10 = r.y, m20 = r.z, m01 = u.x, m11 = u.y, m21 = u.z, m02 = f.x, m12 = f.y, m22 = f.z;
+  const tr = m00 + m11 + m22;
+  let q;
+  if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [0.25 * s, (m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s]; }
+  else if (m00 > m11 && m00 > m22) { const s = Math.sqrt(1 + m00 - m11 - m22) * 2; q = [(m21 - m12) / s, 0.25 * s, (m01 + m10) / s, (m02 + m20) / s]; }
+  else if (m11 > m22) { const s = Math.sqrt(1 + m11 - m00 - m22) * 2; q = [(m02 - m20) / s, (m01 + m10) / s, 0.25 * s, (m12 + m21) / s]; }
+  else { const s = Math.sqrt(1 + m22 - m00 - m11) * 2; q = [(m10 - m01) / s, (m02 + m20) / s, (m12 + m21) / s, 0.25 * s]; }
+  const l = Math.hypot(...q);
+  return q.map(v => v / l);
+}
+function quatSlerp(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  if (d < 0) { b = b.map(v => -v); d = -d; }
+  if (d > 0.9995) { const q = a.map((v, i) => v + (b[i] - v) * t); const l = Math.hypot(...q); return q.map(v => v / l); }
+  const th = Math.acos(d), s = Math.sin(th), wa = Math.sin((1 - t) * th) / s, wb = Math.sin(t * th) / s;
+  return a.map((v, i) => v * wa + b[i] * wb);
+}
+function basisFromQuat([w, x, y, z]) {
+  return {
+    r: createVector(1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)),
+    u: createVector(2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)),
+    f: createVector(2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)),
+  };
+}
+const smooth = x => { x = constrain(x, 0, 1); return x * x * (3 - 2 * x); };
+
+// =====================================================
+//  Plane
+// =====================================================
+// Opening timeline (seconds): glide in and stop, then undo the folds in reverse order
+const APPROACH = 0.75;
+const UNFOLD = 1.6;
+const OPEN_TIME = APPROACH + UNFOLD;
+const REST = 0.03;                       // a crease never lies perfectly flat again
+const BLEND = 0.8;                       // hand-over back to flight after refolding
+
+// Fold progress per group at a point on the timeline; one group moves at a time.
+// One eased sweep is shared out between the folds, so each hands its speed to the
+// next instead of stopping: a single continuous opening, slow only at start and end.
+function foldProgress(openT) {
+  const u = smooth((openT - APPROACH) / UNFOLD);
+  const span = (a, b) => constrain((u - a) / (b - a), 0, 1);
+  return [
+    1 - (1 - REST) * span(0.66, 1),          // corners open last
+    1 - span(0.36, 0.66),                    // then the second folds
+    1 - span(0, 0.3),                        // wings open first…
+    1 - (1 - REST) * span(0.02, 0.36),       // …as the halves flatten
+  ];
+}
+
+// Where an opened sheet hangs: in front of the camera, facing it, nose up
+function presentPose() {
+  const fwd = p5.Vector.sub(cam.center, cam.eye).normalize();
+  const worldDown = createVector(0, 1, 0);
+  const down = p5.Vector.sub(worldDown, p5.Vector.mult(fwd, worldDown.dot(fwd))).normalize();
+  const right = p5.Vector.cross(fwd, down).normalize();
+  const th = Math.tan(cam.fovy / 2);
+  // Half the screen tall (or 86% wide on narrow screens), just above the message box
+  const d = Math.max(PLANE_SCALE / (0.5 * 2 * th), PLANE_SCALE / SHEET_L / (0.86 * 2 * th * (width / height)));
+  const pos = p5.Vector.add(cam.eye, p5.Vector.mult(fwd, d)).add(p5.Vector.mult(down, 0.01 * 2 * d * th));
+  return { pos, q: quatFromBasis(right, p5.Vector.mult(fwd, -1), p5.Vector.mult(down, -1)) };
+}
+
+class Plane {
+  constructor(opts) {
+    this.seed = random(1000);
+    this.pos = opts.pos.copy();
+    this.yaw = opts.yaw;
+    this.pitch = opts.pitch ?? 0;
+    this.yawRate = 0;
+    this.roll = 0;
+    this.base = random(150, 205);
+    this.speed = opts.speed ?? this.base;
+    this.launch = opts.launch ?? 0;
+    this.turnBias = random(-0.25, 0.25);
+    this.msg = opts.msg || '';
+    this.num = opts.num ?? 0;            // 0 = the plane already in the room
+    this.meta = opts.meta || '';         // where and when a message was sent
+    this.tex = makePaperTex(this.msg);
+    this.record = null;                  // the achievement printed inside
+    this.openT = 0;                      // position on the opening timeline
+    this.from = null;                    // flight pose when it was clicked
+    this.blendT = BLEND;
+    this.f = createVector(0, 0, 1);
+    this.u = createVector(0, -1, 0);
+    this.r = createVector(-1, 0, 0);
+  }
+
+  // Called each time the plane is clicked open: next achievement, unless the sheet is still half open
+  opened() {
+    if (!this.record || this.openT < APPROACH + UNFOLD * 0.4) {   // second folds still closed
+      this.record = ARCHIVE[archiveNext];
+      archiveNext = (archiveNext + 1) % ARCHIVE.length;
+    }
+    if (!this.from) {
+      const p = this.pose();
+      this.from = { pos: p.pos.copy(), vel: p5.Vector.mult(this.dir(), this.speed), q: p.q };
+      this.present = presentPose();
+    }
+  }
+
+  // Back to flight from wherever the sheet is, heading into the room
+  relaunch() {
+    const p = this.pose();
+    this.blendFrom = { pos: p.pos.copy(), q: p.q };
+    this.blendT = 0;
+    const fwd = p5.Vector.sub(cam.center, cam.eye).normalize();
+    this.pos = p.pos.copy();
+    this.yaw = Math.atan2(fwd.x, fwd.z) + random(-0.3, 0.3);
+    this.pitch = 0.22; this.yawRate = 0; this.roll = 0;
+    this.speed = 320; this.launch = 1.2;
+    this.openT = 0; this.from = null;
+  }
+
+  update(dt, t) {
+    if (this.from) {
+      if (this === selected) this.openT = Math.min(OPEN_TIME, this.openT + dt);
+      else {
+        this.openT -= dt * 1.4;          // refolds a little faster than it opened
+        if (this.openT <= APPROACH) this.relaunch();
+      }
+      if (this.from) return;             // held still while open
+    }
+    if (this === selected) dt *= 0.35;   // a message plane slows down while its bubble is open
+    if (this.blendT < BLEND) this.blendT += dt;
+
+    // Wander: smooth turning from Perlin noise
+    let yawT = (noise(this.seed, t * 0.12) - 0.5) * 2.2 + this.turnBias;
+    let pitchT = (noise(this.seed + 40, t * 0.09) - 0.5) * 0.7;
+
+    // Wall avoidance: look ahead and steer back into open space
+    const fwd = this.dir();
+    const look = 260 + this.speed * 0.9;
+    const ax = this.pos.x + fwd.x * look;
+    const ay = this.pos.y + fwd.y * look;
+    const az = this.pos.z + fwd.z * look;
+    const over = (v, lo, hi, m) => v < lo ? (lo - v) / m : v > hi ? (v - hi) / m : 0;
+    const wHoriz = constrain(Math.max(
+      over(ax, -BOUNDS.x, BOUNDS.x, 260),
+      over(az, BOUNDS.zBack, BOUNDS.zFront, 260)), 0, 1);
+    if (wHoriz > 0) {
+      const tx = sin(this.seed) * 300 - this.pos.x;
+      const tz = cos(this.seed * 1.7) * 250 - 80 - this.pos.z;
+      let err = Math.atan2(tx, tz) - this.yaw;
+      err = Math.atan2(Math.sin(err), Math.cos(err));
+      yawT = lerp(yawT, constrain(err * 1.8, -1.6, 1.6), wHoriz);
+    }
+
+    // Floor & ceiling avoidance
+    const h = this.pos.y;
+    if (h > BOUNDS.yBot - 80 || ay > BOUNDS.yBot)
+      pitchT = lerp(pitchT, 0.45, constrain((Math.max(h, ay) - BOUNDS.yBot + 80) / 200, 0, 1));
+    if (h < BOUNDS.yTop + 80 || ay < BOUNDS.yTop)
+      pitchT = lerp(pitchT, -0.4, constrain((BOUNDS.yTop + 80 - Math.min(h, ay)) / 200, 0, 1));
+
+    // Launch: fly straight and climb before joining the drift
+    if (this.launch > 0) {
+      const k = constrain(this.launch / 1.4, 0, 1);
+      yawT = lerp(yawT, 0, k * 0.85);
+      pitchT = lerp(pitchT, 0.32, k);
+      this.launch -= dt;
+    }
+
+    // Smoothed controls (no jitter)
+    this.yawRate += (yawT - this.yawRate) * Math.min(1, dt * 1.3);
+    this.yaw += this.yawRate * dt;
+    this.pitch += (pitchT - this.pitch) * Math.min(1, dt * 0.9);
+    this.pitch = constrain(this.pitch, -0.6, 0.6);
+
+    // Bank into turns
+    const rollT = constrain(this.yawRate * 0.62, -0.95, 0.95);
+    this.roll += (rollT - this.roll) * Math.min(1, dt * 2.2);
+
+    // Gliding: climbing slows, descending speeds up
+    this.speed += (-Math.sin(this.pitch) * 230 + (this.base - this.speed) * 0.55) * dt;
+    this.speed = constrain(this.speed, 70, 520);
+
+    const d = this.dir();
+    this.pos.add(p5.Vector.mult(d, this.speed * dt));
+
+    // Safety net: never through a wall
+    this.pos.x = constrain(this.pos.x, -W / 2 + 60, W / 2 - 60);
+    this.pos.y = constrain(this.pos.y, CEIL + 60, FLOOR - 50);
+    this.pos.z = constrain(this.pos.z, -D / 2 + 60, D / 2 - 30);
+
+    this.basis(d);
+  }
+
+  dir() {
+    const cp = Math.cos(this.pitch);
+    return createVector(cp * Math.sin(this.yaw), -Math.sin(this.pitch), cp * Math.cos(this.yaw));
+  }
+
+  // Build an orientation frame: forward, up (rolled), right
+  basis(f) {
+    const u0 = createVector(0, -1, 0);
+    let r = p5.Vector.cross(u0, f).normalize();
+    let u = p5.Vector.cross(f, r).normalize();
+    const c = Math.cos(this.roll), s = Math.sin(this.roll);
+    const fxu = p5.Vector.cross(f, u);
+    u = p5.Vector.add(p5.Vector.mult(u, c), p5.Vector.mult(fxu, s)).normalize();
+    r = p5.Vector.cross(u, f).normalize();
+    this.f = f; this.u = u; this.r = r;
+  }
+
+  // Where the plane is drawn: flying, gliding in to be read, or handing back to flight
+  pose() {
+    let pos = this.pos, q = quatFromBasis(this.r, this.u, this.f);
+    if (this.from) {
+      // Hermite glide: leaves at flight speed, arrives at rest
+      const g = Math.min(1, this.openT / APPROACH), g2 = g * g, g3 = g2 * g;
+      const m0 = p5.Vector.mult(this.from.vel, APPROACH * 0.8);
+      pos = p5.Vector.mult(this.from.pos, 2 * g3 - 3 * g2 + 1)
+        .add(p5.Vector.mult(m0, g3 - 2 * g2 + g))
+        .add(p5.Vector.mult(this.present.pos, -2 * g3 + 3 * g2));
+      q = quatSlerp(this.from.q, this.present.q, smooth(g));
+    } else if (this.blendT < BLEND) {
+      const k = smooth(this.blendT / BLEND);
+      pos = p5.Vector.lerp(this.blendFrom.pos, pos, k);
+      q = quatSlerp(this.blendFrom.q, q, k);
+    }
+    return { pos, q };
+  }
+
+  draw() {
+    const { pos, q } = this.pose();
+    this.drawPos = pos;
+    const { r, u, f } = basisFromQuat(q), s = PLANE_SCALE;
+    push();
+    translate(pos.x, pos.y, pos.z);
+    // Nose points along the velocity, wings follow the bank
+    applyMatrix(
+      r.x * s, r.y * s, r.z * s, 0,
+      u.x * s, u.y * s, u.z * s, 0,
+      f.x * s, f.y * s, f.z * s, 0,
+      0, 0, 0, 1);
+
+    // Pencil fold lines while flying (darker on an open message plane); none while
+    // a sheet glides in and unfolds, where the printed creases carry the folds
+    const edges = this.from ? null
+      : this === selected ? { r: 60, g: 64, b: 70, a: 230, w: 1.8 }
+      : { r: 150, g: 148, b: 140, a: 150 * smooth(this.blendT / BLEND), w: 0.9 };
+    const front = this.record ? archiveTex(this.record) : SHEET.plainTex;
+    drawSheet(foldProgress(this.openT), front, this.tex, edges);
+    pop();
+  }
+}
+
+// =====================================================
+//  p5 lifecycle
+// =====================================================
+function setup() {
+  const c = createCanvas(windowWidth, windowHeight, WEBGL);
+  c.parent('stage');
+  pixelDensity(Math.min(2, window.devicePixelRatio || 1));
+  textureMode(NORMAL);
+
+  SHEET = foldSheet();
+  SHEET.plainTex = makePlainTex();
+  preloadArchive();
+
+  cam.center = createVector(0, 60, -120);
+
+  // Ten planes are already flying when the page opens; each unfolds into the archive
+  for (let i = 0; i < 10; i++) {
+    planes.push(new Plane({
+      pos: createVector(random(-BOUNDS.x, BOUNDS.x) * 0.8, random(BOUNDS.yTop, BOUNDS.yBot) * 0.7,
+                        random(BOUNDS.zBack, BOUNDS.zFront) * 0.75),
+      yaw: random(TWO_PI), pitch: random(-0.1, 0.1), num: 0,
+    }));
+  }
+  // …and five messages sent before this visit
+  for (const m of ROOM_MESSAGES) {
+    planes.push(new Plane({
+      pos: createVector(random(-BOUNDS.x, BOUNDS.x) * 0.8, random(BOUNDS.yTop, BOUNDS.yBot) * 0.7,
+                        random(BOUNDS.zBack, BOUNDS.zFront) * 0.75),
+      yaw: random(TWO_PI), pitch: random(-0.1, 0.1), msg: m.msg, meta: m.meta, num: 0,
+    }));
+  }
+
+  setupInput(c.elt);
+
+  // Reprint the wings and sheets once the paper's typeface has loaded
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load(`300 ${TYPE_BODY}px ${FONT_SHEET}`).then(() => {
+      for (const p of planes) makePaperTex(p.msg, p.tex);
+      for (const rec of ARCHIVE) rec.tex = null;
+    }).catch(() => {});
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+
+function draw() {
+  const dt = Math.min(deltaTime / 1000, 0.05);
+  const t = millis() / 1000;
+
+  clear();                           // the IWC photo shows through
+  updateCamera(dt);
+  lighting();
+
+  for (const p of planes) p.update(dt, t);
+
+  // Opened sheets last, under an extra soft light from the viewer so the print reads
+  let reading = false;
+  for (const p of planes.slice().sort((a, b) => !!a.from - !!b.from)) {
+    if (p.from && !reading) {
+      const fwd = p5.Vector.sub(cam.center, cam.eye).normalize();
+      directionalLight(105, 103, 98, fwd.x, fwd.y, fwd.z);
+      reading = true;
+    }
+    p.draw();
+  }
+
+  positionNote();
+}
+
+// =====================================================
+//  Camera, lights, projection
+// =====================================================
+function updateCamera(dt) {
+  // Follow the photo's camera so planes and background share one viewpoint
+  const view = window.iwcDepthView;
+  if (view) {
+    cam.tYaw = view.x * 0.05;
+    cam.tPitch = 0.12 - view.y * 0.03;
+  }
+  const k = Math.min(1, dt * 4);
+  cam.yaw += (cam.tYaw - cam.yaw) * k;
+  cam.pitch += (cam.tPitch - cam.pitch) * k;
+
+  const aspect = width / height;
+  const R = aspect < 0.8 ? 1250 : cam.R;
+  const cp = Math.cos(cam.pitch);
+  cam.eye = createVector(
+    cam.center.x + R * Math.sin(cam.yaw) * cp,
+    cam.center.y - R * Math.sin(cam.pitch),
+    cam.center.z + R * Math.cos(cam.yaw) * cp);
+
+  cam.fovy = aspect < 0.8 ? 1.25 : aspect < 1.2 ? 1.05 : 0.9;
+  perspective(cam.fovy, aspect, 10, 8000);
+  camera(cam.eye.x, cam.eye.y, cam.eye.z, cam.center.x, cam.center.y, cam.center.z, 0, 1, 0);
+}
+
+function lighting() {
+  ambientLight(132, 134, 138);
+  directionalLight(150, 146, 136, 0.62, 0.55, -0.22); // daylight from the window
+  pointLight(60, 62, 66, 0, CEIL + 120, 100);
+}
+
+// World point → screen pixels (matches the camera above)
+function project(p) {
+  if (!cam.eye) return null;
+  const fwd = p5.Vector.sub(cam.center, cam.eye).normalize();
+  const worldDown = createVector(0, 1, 0);
+  const down = p5.Vector.sub(worldDown, p5.Vector.mult(fwd, worldDown.dot(fwd))).normalize();
+  const right = p5.Vector.cross(fwd, down).normalize();
+  const rel = p5.Vector.sub(p, cam.eye);
+  const z = rel.dot(fwd);
+  if (z <= 10) return null;
+  const f = (height / 2) / Math.tan(cam.fovy / 2);
+  return {
+    x: width / 2 + (rel.dot(right) / z) * f,
+    y: height / 2 + (rel.dot(down) / z) * f,
+    z,
+    size: (PLANE_SCALE / z) * f,   // plane length on screen, in pixels
+  };
+}
+
+// Plane under a screen point (closest to the camera wins)
+function pickPlane(mx, my) {
+  let best = null, bestZ = Infinity;
+  for (const p of planes) {
+    const s = project(p.drawPos || p.pos);
+    if (!s) continue;
+    const radius = Math.max(28, s.size * 0.6);
+    if (Math.hypot(mx - s.x, my - s.y) < radius && s.z < bestZ) {
+      best = p; bestZ = s.z;
+    }
+  }
+  return best;
+}
+
+// =====================================================
+//  Message note
+// =====================================================
+function openNote(p) {
+  selected = p;
+  // Planes from the room unfold into the archive; a typed message only opens its bubble
+  const note = document.getElementById('note');
+  note.hidden = true;
+  if (!p.msg) { p.opened(); return; }
+  document.getElementById('noteText').textContent = p.msg;
+  document.getElementById('noteMeta').textContent = p.meta;
+  void note.offsetWidth; note.hidden = false; // replay unfold animation
+  positionNote();
+}
+
+function closeNote() {
+  selected = null;
+  document.getElementById('note').hidden = true;
+}
+
+// Keep the note pinned just above the selected plane
+function positionNote() {
+  const note = document.getElementById('note');
+  if (!selected || note.hidden) return;
+  const s = project(selected.drawPos || selected.pos);
+  if (!s) return;
+  const w = note.offsetWidth, h = note.offsetHeight;
+  // Clear of the sheet's top edge once it has opened
+  const open = selected.from ? smooth((selected.openT - APPROACH) / 1.0) : 0;
+  const gap = Math.max(18, s.size * lerp(0.45, 0.56, open));
+  const x = constrain(s.x - w / 2, 12, width - w - 12);
+  const y = constrain(s.y - h - gap, 70, height - h - 110);
+  note.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+// =====================================================
+//  Input: click to read, type to send
+// =====================================================
+function setupInput(canvas) {
+  let start = null;
+
+  canvas.addEventListener('pointerdown', e => {
+    start = { x: e.clientX, y: e.clientY };
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    canvas.style.cursor = pickPlane(e.clientX, e.clientY) ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) {
+      // A click: open the plane under the pointer, or close the note
+      const hit = pickPlane(e.clientX, e.clientY);
+      if (hit && hit !== selected) openNote(hit);
+      else closeNote();
+    }
+    start = null;
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeNote();
+  });
+
+  // Message box
+  const form = document.getElementById('slip');
+  const input = document.getElementById('msg');
+  const btn = document.getElementById('send');
+
+  input.addEventListener('input', () => { btn.disabled = !input.value.trim(); });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    // Counted in this boutique's tally
+    boutiqueSent.add(BOUTIQUE);
+    const sent = boutiqueSent.get(BOUTIQUE);
+    launch(msg, sent);
+    input.value = '';
+    btn.disabled = true;
+    document.getElementById('count').textContent = sent;
+
+    const echo = document.createElement('div');
+    echo.className = 'echo';
+    echo.textContent = msg;
+    document.body.appendChild(echo);
+    setTimeout(() => echo.remove(), 1700);
+  });
+}
+
+// Launch a new plane from near the message box into the room
+function launch(msg, num) {
+  const eye = cam.eye || createVector(0, 0, 1100);
+  const fwd = p5.Vector.sub(cam.center, eye).normalize();
+  const pos = p5.Vector.add(eye, p5.Vector.mult(fwd, 360));
+  pos.y += 150;
+  pos.z = Math.min(pos.z, D / 2 - 60);
+  pos.x = constrain(pos.x, -W / 2 + 120, W / 2 - 120);
+  const yaw = Math.atan2(fwd.x, fwd.z) + random(-0.18, 0.18);
+  // Signed like the messages already in the room: where it was sent from, and when
+  const now = new Date();
+  const meta = `${SENT_FROM} — ${now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}, ` +
+    now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  planes.push(new Plane({ pos, yaw, pitch: 0.28, speed: 470, launch: 1.5, msg, num, meta }));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+# Private: the Google Maps key stays on this Mac
+.env.local
+.env.*.local
+# Licensed font files are never published; pages use local() and fall back to Helvetica/Arial
+*.otf
+*.ttf
+*.woff
+*.woff2
+# Local-only files
+phone-preview/
+*.code-workspace
+.vscode/
