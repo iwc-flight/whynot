@@ -45,7 +45,7 @@ export const runtime = {
   // Steering while piloting: -1…1 on each axis, from the mouse, touch or keys.
   // throttle: -1 (slowest) … 1 (fastest), from the left thumb stick on phones;
   // springs back. cruise: the same range, set by scroll or Q/E; it stays put.
-  pilot: { x: 0, y: 0, keyX: 0, keyY: 0, boost: false, throttle: 0, cruise: 0 },
+  pilot: { x: 0, y: 0, keyX: 0, keyY: 0, boost: false, throttle: 0, cruise: -0.6 },
   interacting: false,
   lastInteraction: 0,
 };
@@ -60,6 +60,10 @@ const savedMaterial = (() => {
     return null;
   }
 })();
+
+// Pilot Mode starts at this cruise setting (about 0.6×), slow enough to line up
+// on a boutique; scroll, Q / E or the speed stick still go faster or slower.
+export const PILOT_CRUISE = -0.6;
 
 // Speed multiplier while piloting: about 0.35× at the slowest, 2.2× at the
 // fastest, and boost doubles whatever is set.

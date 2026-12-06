@@ -49,7 +49,7 @@ function FlightReadout() {
 export default function GlobeControls() {
   const mode = useStore((s) => s.mode);
   const paused = useStore((s) => s.flightPaused);
-  const { follow, pilot, explore, togglePause, reset, setSearchOpen } = useStore.getState();
+  const { pilot, explore, togglePause, reset, setSearchOpen } = useStore.getState();
   const free = isFreeFlight(mode);
 
   return (
@@ -63,17 +63,13 @@ export default function GlobeControls() {
       </div>
 
       <div className="controls__center" role="toolbar" aria-label="Globe controls">
-        <button className={`ctl ${mode === 'follow' ? 'is-active' : ''}`} onClick={() => (mode === 'follow' ? explore() : follow())} aria-pressed={mode === 'follow'}>
-          <span className="ctl__long">{mode === 'follow' ? 'EXIT FOLLOW' : 'FOLLOW THE FLIGHT'}</span>
-          <span className="ctl__short">{mode === 'follow' ? 'EXIT' : 'FOLLOW'}</span>
-        </button>
         <button className={`ctl ctl--pilot ${mode === 'pilot' ? 'is-active' : ''}`} onClick={() => {
             if (mode === 'pilot') return explore();
             enterGameMode();
             pilot();
           }} aria-pressed={mode === 'pilot'}>
-          <span className="ctl__long">{mode === 'pilot' ? 'EXIT CONTROL' : 'TAKE CONTROL'}</span>
-          <span className="ctl__short">{mode === 'pilot' ? 'EXIT' : 'CONTROL'}</span>
+          <span className="ctl__long">{mode === 'pilot' ? 'EXIT PILOT MODE' : 'PILOT MODE'}</span>
+          <span className="ctl__short">{mode === 'pilot' ? 'EXIT' : 'PILOT'}</span>
         </button>
         <button className={`ctl ${mode === 'explore' ? 'is-active' : ''}`} onClick={() => (free ? explore() : reset())} aria-pressed={mode === 'explore'}>
           <span className="ctl__long">EXPLORE THE WORLD</span>

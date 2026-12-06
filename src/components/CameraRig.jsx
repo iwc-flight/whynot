@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { isFreeFlight, runtime, useStore } from '../store.js';
+import { isFreeFlight, PILOT_CRUISE, runtime, useStore } from '../store.js';
 import { latLngToVector3, lngDelta, vector3ToLatLng } from '../utils/coordinates.js';
 import { prefersReducedMotion } from '../utils/device.js';
 
@@ -247,7 +247,7 @@ export default function CameraRig() {
     };
     // Start every pilot session level, whatever the mouse was doing before.
     const unsub = useStore.subscribe((state, prev) => {
-      if (state.mode !== prev.mode) Object.assign(runtime.pilot, { x: 0, y: 0, keyX: 0, keyY: 0, boost: false, throttle: 0, cruise: 0 });
+      if (state.mode !== prev.mode) Object.assign(runtime.pilot, { x: 0, y: 0, keyX: 0, keyY: 0, boost: false, throttle: 0, cruise: PILOT_CRUISE });
     });
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);

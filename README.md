@@ -28,7 +28,7 @@ npm run preview    # serve the production build at http://127.0.0.1:5181
 | Select a boutique | Click a marker, a search result or a campaign‑route stop. The camera eases to it, the marker turns `#FF5A1F`, the plane diverts there and circles it, and the panel opens. Close with × or Esc. |
 | Search | BOUTIQUES (nav), GLOBAL BOUTIQUES (bottom left) or the hero button. Matches boutique name, city, country, country code and address, accent‑insensitive. Enter picks the first result. |
 | Region filter | ALL / AMERICAS / EUROPE / ASIA PACIFIC / MIDDLE EAST / OTHER (only regions that have data). Turns the globe to the region and dims other markers. |
-| FOLLOW THE FLIGHT | Chase camera behind the plane. Exit with the same button, EXPLORE THE WORLD, Esc, or any drag/scroll. |
+| PILOT MODE | Fly the plane yourself (mouse or thumb sticks). It starts at a slow cruise (about 0.6×) so boutiques are easy to reach; scroll or Q / E to change speed. Exit with the same button, EXPLORE THE WORLD or Esc. |
 | EXPLORE THE WORLD | Back to the home composition with manual rotation. |
 | Pause / Reset | Pause or resume the flight; reset the camera, filters and panels. |
 
