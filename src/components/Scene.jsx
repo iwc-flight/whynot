@@ -17,7 +17,8 @@ import { isLowPower } from '../utils/device.js';
 // Lights follow the camera so the paper plane reads the same from any angle.
 // In Take Control they warm into sunset light coming from the low sun.
 const COOL = { key: new THREE.Color('#FFFFFF'), ambient: new THREE.Color('#C5C9CC'), sky: new THREE.Color('#F4F4F0'), ground: new THREE.Color('#16191D') };
-const WARM = { key: new THREE.Color('#FFB27A'), ambient: new THREE.Color('#8E6F86'), sky: new THREE.Color('#FFC59A'), ground: new THREE.Color('#2A1E2E') };
+// Sunset light from the campaign palette: orange key, yellow sky, Oceana shadows.
+const WARM = { key: new THREE.Color('#F29660'), ambient: new THREE.Color('#4A6580'), sky: new THREE.Color('#FFD27A'), ground: new THREE.Color('#00263E') };
 function CameraLights() {
   const key = useRef();
   const ambient = useRef();

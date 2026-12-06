@@ -54,9 +54,9 @@ const fragment = /* glsl */ `
     float a = edge * smoothstep(0.25, 0.75, n + 0.25 * (1.0 - r));
     // Fade right at the camera (you are inside the cloud) and in the distance.
     a *= smoothstep(0.004, 0.05, vDist) * (1.0 - smoothstep(0.3, 0.55, vDist));
-    // Lit from above: bright tops, cooler grey bellies; gold and rose at sunset.
-    vec3 belly = mix(vec3(0.62, 0.66, 0.72), vec3(0.55, 0.36, 0.5), uWarm);
-    vec3 top = mix(vec3(0.97, 0.97, 0.96), vec3(1.0, 0.74, 0.52), uWarm);
+    // Lit from above: bright tops, cooler grey bellies; orange tops and blue bellies at sunset.
+    vec3 belly = mix(vec3(0.62, 0.66, 0.72), vec3(0.3, 0.38, 0.52), uWarm);
+    vec3 top = mix(vec3(0.97, 0.97, 0.96), vec3(1.0, 0.68, 0.38), uWarm);
     vec3 col = mix(belly, top, clamp(0.5 - p.y + n * 0.4, 0.0, 1.0));
     gl_FragColor = vec4(col, a * uOpacity * 0.85);
   }

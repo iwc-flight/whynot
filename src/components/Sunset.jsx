@@ -35,19 +35,24 @@ const fragment = /* glsl */ `
     float t = clamp((dot(dir, uUp) - uHorizon) / 0.9, 0.0, 1.0); // 0 at the horizon, 1 high overhead
     float s = max(dot(dir, uSun), 0.0);
 
-    vec3 horizon = vec3(1.0, 0.45, 0.18);
-    vec3 rose = vec3(0.86, 0.36, 0.42);
-    vec3 violet = vec3(0.24, 0.14, 0.34);
-    vec3 night = vec3(0.05, 0.05, 0.12);
-    vec3 col = mix(horizon, rose, smoothstep(0.0, 0.12, t));
-    col = mix(col, violet, smoothstep(0.08, 0.4, t));
-    col = mix(col, night, smoothstep(0.35, 1.0, t));
+    // The campaign palette in linear light: yellow #FFE64C at the horizon,
+    // a wide band of orange #E16B3B, a hint of red #DB4338, then Oceana #00263E above.
+    vec3 yellow = vec3(1.0, 0.79, 0.07);
+    vec3 orange = vec3(0.753, 0.147, 0.044);
+    vec3 red = vec3(0.708, 0.056, 0.040);
+    vec3 dusk = vec3(0.02, 0.07, 0.17);
+    vec3 night = vec3(0.0, 0.019, 0.048);
+    vec3 col = mix(mix(yellow, orange, 0.55), orange, smoothstep(0.0, 0.14, t));
+    // Only a touch of red where the orange meets the blue.
+    col = mix(col, mix(orange, red, 0.3), smoothstep(0.2, 0.36, t));
+    col = mix(col, dusk, smoothstep(0.3, 0.6, t));
+    col = mix(col, night, smoothstep(0.5, 1.0, t));
 
     // The horizon burns brightest toward the sun.
-    col += vec3(1.0, 0.55, 0.25) * pow(s, 6.0) * 0.55 * (1.0 - smoothstep(0.0, 0.35, t));
-    col += vec3(1.0, 0.7, 0.4) * pow(s, 60.0) * 0.8;
+    col += mix(orange, yellow, 0.5) * pow(s, 6.0) * 0.6 * (1.0 - smoothstep(0.0, 0.35, t));
+    col += yellow * pow(s, 60.0) * 0.8;
     // The sun itself.
-    col = mix(col, vec3(1.0, 0.93, 0.78), smoothstep(0.99935, 0.99965, s));
+    col = mix(col, vec3(1.0, 0.93, 0.62), smoothstep(0.99935, 0.99965, s));
 
     // The same sky with the colour drained out: a cool grey-blue dusk that
     // matches the Earth's glow, so it hands over to it without a seam.

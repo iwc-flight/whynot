@@ -51,7 +51,7 @@ const earthFragment = /* glsl */ `
     float ndl = dot(N, sunDir);
     float light = smoothstep(-0.30, 0.55, ndl);
     // At sunset the light turns gold and the shadows deepen to dusk.
-    vec3 lightColor = mix(vec3(1.0), vec3(1.0, 0.62, 0.38), sunset);
+    vec3 lightColor = mix(vec3(1.0), vec3(1.0, 0.56, 0.28), sunset);
     col *= (0.13 - 0.05 * sunset + 0.92 * light) * lightColor;
 
     vec3 H = normalize(sunDir + V);
@@ -62,7 +62,7 @@ const earthFragment = /* glsl */ `
     col += night * vec3(1.0, 0.78, 0.56) * nightStrength * dark;
 
     float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-    col += mix(vec3(0.42, 0.52, 0.62) * 0.22, vec3(1.0, 0.5, 0.3) * 0.5, sunset) * fres;
+    col += mix(vec3(0.42, 0.52, 0.62) * 0.22, vec3(0.95, 0.42, 0.12) * 0.5, sunset) * fres;
 
     gl_FragColor = vec4(col * reveal, 1.0);
     #include <colorspace_fragment>
@@ -85,7 +85,7 @@ const atmosphereFragment = /* glsl */ `
     vec3 V = normalize(cameraPosition - vPosW);
     float rim = pow(clamp(-dot(N, V) / limb, 0.0, 1.0), 2.6);
     float lit = 0.3 + 0.7 * smoothstep(-0.5, 0.6, dot(N, sunDir));
-    vec3 glow = mix(vec3(0.50, 0.62, 0.76) * 0.55, vec3(1.0, 0.52, 0.32) * 0.8, sunset);
+    vec3 glow = mix(vec3(0.50, 0.62, 0.76) * 0.55, vec3(1.0, 0.45, 0.14) * 0.8, sunset);
     gl_FragColor = vec4(glow * rim * lit * reveal * camFade, 1.0);
   }
 `;
