@@ -36,9 +36,9 @@ const fragment = /* glsl */ `
     float s = max(dot(dir, uSun), 0.0);
 
     // The campaign palette in linear light: yellow #FFE64C at the horizon,
-    // a wide band of orange #E16B3B, a hint of red #DB4338, then Oceana #00263E above.
+    // a wide band of orange #FF7200, a hint of red #DB4338, then Oceana #00263E above.
     vec3 yellow = vec3(1.0, 0.79, 0.07);
-    vec3 orange = vec3(0.753, 0.147, 0.044);
+    vec3 orange = vec3(1.0, 0.168, 0.0);
     vec3 red = vec3(0.708, 0.056, 0.040);
     vec3 dusk = vec3(0.02, 0.07, 0.17);
     vec3 night = vec3(0.0, 0.019, 0.048);

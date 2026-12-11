@@ -16,7 +16,7 @@
   --paper: #f4f4f0;
   --grey: #8b9095;
   --silver: #c5c9cc;
-  --accent: #ff5a1f;
+  --accent: #ff7200;
   --line: rgba(197, 201, 204, 0.16);
   --line-strong: rgba(197, 201, 204, 0.32);
   --font: 'HNLT', 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -164,8 +164,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 .flagship { position: relative; }
 .flagship .result--flagship { padding-right: 110px; } /* room for ENTER in the flagship list */
 .result--flagship::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); }
-.flagship__enter { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 9.5px; font-weight: 500; letter-spacing: 0.2em; text-decoration: none; color: #fff; background: var(--accent); box-shadow: 0 0 14px rgba(255, 90, 31, 0.4); transition: background 0.3s, box-shadow 0.3s; }
-.flagship__enter:hover { background: #ff6d38; box-shadow: 0 0 22px rgba(255, 90, 31, 0.65); }
+.flagship__enter { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 9.5px; font-weight: 500; letter-spacing: 0.2em; text-decoration: none; color: #fff; background: var(--accent); box-shadow: 0 0 14px rgba(255, 114, 0, 0.4); transition: background 0.3s, box-shadow 0.3s; }
+.flagship__enter:hover { background: var(--accent); box-shadow: 0 0 22px rgba(255, 114, 0, 0.65); }
 
 
 /* ── Boutique panel ────────────────────────────────────────────────────── */
@@ -197,9 +197,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 @keyframes blink { 50% { opacity: 0.3; } }
 .panel__actions { display: grid; gap: 10px; }
 /* ENTER: the six flagships' own rooms. Orange, with a slow sheen across it. */
-.btn--more { position: relative; overflow: hidden; width: 100%; margin: 18px 0 2px; background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 22px rgba(255, 90, 31, 0.45); }
+.btn--more { position: relative; overflow: hidden; width: 100%; margin: 18px 0 2px; background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 22px rgba(255, 114, 0, 0.45); }
 .btn--more::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%); transform: translateX(-100%); animation: more-sheen 3.2s var(--ease) infinite; pointer-events: none; }
-.btn--more:hover { background: #ff6d38; box-shadow: 0 0 30px rgba(255, 90, 31, 0.65); }
+.btn--more:hover { background: var(--accent); box-shadow: 0 0 30px rgba(255, 114, 0, 0.65); }
 @keyframes more-sheen { 60%, 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .btn--more::after { animation: none; } }
 .panel__campaign { margin-top: 26px; display: grid; gap: 12px; }
@@ -275,7 +275,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 .pilot-hud__ring::before, .pilot-hud__ring::after { content: ''; position: absolute; background: rgba(244, 244, 240, 0.35); }
 .pilot-hud__ring::before { left: 50%; top: 50%; width: 14px; height: 1px; transform: translate(-50%, -50%); }
 .pilot-hud__ring::after { left: 50%; top: 50%; width: 1px; height: 14px; transform: translate(-50%, -50%); }
-.pilot-hud__stick { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(255, 90, 31, 0.6); }
+.pilot-hud__stick { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(255, 114, 0, 0.6); }
 /* Thumb sticks: touch screens only. Speed (up/down) on the left, steering on the right. */
 .pilot-sticks { display: none; position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(132px + env(safe-area-inset-bottom)); justify-content: space-between; align-items: flex-end; }
 @media (pointer: coarse) { .pilot-sticks { display: flex; } }

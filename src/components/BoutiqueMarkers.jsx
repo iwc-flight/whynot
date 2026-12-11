@@ -128,7 +128,7 @@ export default function BoutiqueMarkers() {
       uScale: { value: 1 },
       uMotion: { value: prefersReducedMotion ? 0 : 1 },
       uWhite: { value: new THREE.Color('#F4F4F0') },
-      uAccent: { value: new THREE.Color('#FF5A1F') },
+      uAccent: { value: new THREE.Color('#FF7200') },
     }),
     [],
   );

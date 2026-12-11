@@ -183,8 +183,8 @@ export default function MiniMap() {
       ctx.save();
       ctx.translate(R, R);
       ctx.rotate(heading);
-      ctx.fillStyle = '#FF5A1F';
-      ctx.shadowColor = 'rgba(255, 90, 31, 0.8)';
+      ctx.fillStyle = '#FF7200';
+      ctx.shadowColor = 'rgba(255, 114, 0, 0.8)';
       ctx.shadowBlur = 6 * dpr;
       ctx.beginPath();
       ctx.moveTo(0, -6 * dpr);
